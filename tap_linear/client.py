@@ -5,6 +5,7 @@ from typing import Any, Iterable, Optional
 
 import requests
 from singer_sdk.authenticators import APIKeyAuthenticator, BearerTokenAuthenticator
+from singer_sdk.pagination import BaseAPIPaginator
 from singer_sdk.streams import GraphQLStream
 from singer_sdk.exceptions import FatalAPIError, RetriableAPIError
 from dotenv import load_dotenv
@@ -13,6 +14,16 @@ import os
 
 load_dotenv()
 
+class LinearPaginator(BaseAPIPaginator):
+    def __init__(self, page_of) -> None:
+        super().__init__(None)
+        self.page_of = page_of
+
+    def get_next(self, response: requests.Response) -> Optional[str]:
+        page_info = self.page_of(response.json()["data"])["pageInfo"]
+        return page_info["endCursor"] if page_info["hasNextPage"] else None
+
+
 class LinearStream(GraphQLStream):
     """Linear stream class."""
     extra_retry_statuses = [429, 104, 101]
@@ -20,19 +31,16 @@ class LinearStream(GraphQLStream):
     @property
     def authenticator(self) -> APIKeyAuthenticator:
         if uses_nango(self.config):
-            return BearerTokenAuthenticator.create_for_stream(
-                self, token=nango_access_token(self.config)
-            )
+            return BearerTokenAuthenticator(token=nango_access_token(self.config))
         token = self.config.get("access_token") or self.config.get("auth_token") or os.getenv(
             "LINEAR_ACCESS_TOKEN"
         )
         if not token:
             raise FatalAPIError("Access token or auth token required")
         if self.config.get("access_token"):
-            return BearerTokenAuthenticator.create_for_stream(self, token=token)
+            return BearerTokenAuthenticator(token=token)
         # Fallback to API key
-        return APIKeyAuthenticator.create_for_stream(
-            self,
+        return APIKeyAuthenticator(
             key="Authorization",
             value=token,
             location="header",
@@ -50,15 +58,11 @@ class LinearStream(GraphQLStream):
             headers["User-Agent"] = self.config.get("user_agent")
         return headers
 
-    def get_next_page_token(
-        self, response: requests.models.Response, previous_token: Optional[Any]
-    ) -> Any:
-        """Return the next page token."""
-        resp_json = response.json()
-        if resp_json["data"][self.name]["pageInfo"]["hasNextPage"]:
-            return resp_json["data"][self.name]["pageInfo"]["endCursor"]
-        else:
-            return None
+    def page_of(self, data: dict) -> dict:
+        return data[self.name]
+
+    def get_new_paginator(self) -> LinearPaginator:
+        return LinearPaginator(self.page_of)
 
     def prepare_request_payload(
         self, context: Optional[dict], next_page_token: Optional[Any]
@@ -84,10 +88,8 @@ class LinearStream(GraphQLStream):
 
     def parse_response(self, response: requests.Response) -> Iterable[dict]:
         """Parse the response and return an iterator of result rows."""
-        resp_json = response.json()
-        for row in resp_json["data"][self.name]["nodes"]:
-            yield row
-    
+        yield from self.page_of(response.json()["data"])["nodes"]
+
     def validate_response(self, response: requests.Response) -> None:
 
         if (

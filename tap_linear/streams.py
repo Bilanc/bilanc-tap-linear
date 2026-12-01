@@ -1,6 +1,4 @@
 """Stream type classes for tap-linear."""
-from typing import Any, Iterable, Optional
-import requests
 from tap_linear.client import LinearStream
 from tap_linear.queries.comments import commentsQuery
 from tap_linear.queries.issues import issuesQuery
@@ -112,20 +110,5 @@ class LabelsStream(LinearStream):
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
-    def parse_response(self, response: requests.Response) -> Iterable[dict]:
-        """Parse the response and return an iterator of result rows."""
-        resp_json = response.json()
-        labels = resp_json["data"]["team"]["labels"]["nodes"]
-        for row in labels:
-            yield row
-
-    def get_next_page_token(
-        self, response: requests.models.Response, previous_token: Optional[Any]
-    ) -> Any:
-        """Return the next page token."""
-        resp_json = response.json()
-        page_info = resp_json["data"]["team"]["labels"]["pageInfo"]
-        if page_info["hasNextPage"]:
-            return page_info["endCursor"]
-        else:
-            return None
+    def page_of(self, data: dict) -> dict:
+        return data["team"]["labels"]
