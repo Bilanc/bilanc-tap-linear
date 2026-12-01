@@ -36,6 +36,27 @@ class TapLinear(Tap):
             description="The token to authenticate against the API service",
         ),
         th.Property(
+            "access_token",
+            th.StringType,
+            description="An OAuth access token, sent as a bearer token",
+        ),
+        th.Property(
+            "nango_secret_key",
+            th.StringType,
+            description="Nango secret key; with nango_connection_id, the token is fetched from Nango",
+        ),
+        th.Property(
+            "nango_connection_id",
+            th.StringType,
+            description="The Nango connection holding the Linear OAuth token",
+        ),
+        th.Property(
+            "nango_provider_config_key",
+            th.StringType,
+            default="linear",
+            description="The Nango integration of the connection",
+        ),
+        th.Property(
             "api_url",
             th.StringType,
             default="https://api.linear.app/graphql",

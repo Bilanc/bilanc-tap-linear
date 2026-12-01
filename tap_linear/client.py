@@ -8,6 +8,7 @@ from singer_sdk.authenticators import APIKeyAuthenticator, BearerTokenAuthentica
 from singer_sdk.streams import GraphQLStream
 from singer_sdk.exceptions import FatalAPIError, RetriableAPIError
 from dotenv import load_dotenv
+from tap_linear.nango import nango_access_token, uses_nango
 import os
 
 load_dotenv()
@@ -18,6 +19,10 @@ class LinearStream(GraphQLStream):
 
     @property
     def authenticator(self) -> APIKeyAuthenticator:
+        if uses_nango(self.config):
+            return BearerTokenAuthenticator.create_for_stream(
+                self, token=nango_access_token(self.config)
+            )
         token = self.config.get("access_token") or self.config.get("auth_token") or os.getenv(
             "LINEAR_ACCESS_TOKEN"
         )
