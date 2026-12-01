@@ -1,4 +1,5 @@
 """Stream type classes for tap-linear."""
+
 from tap_linear.client import LinearStream
 from tap_linear.queries.comments import commentsQuery
 from tap_linear.queries.issues import issuesQuery
@@ -25,6 +26,7 @@ class IssuesStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
@@ -40,6 +42,7 @@ class ProjectsStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
@@ -55,6 +58,7 @@ class UsersStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
@@ -70,14 +74,13 @@ class TeamsStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
     def get_child_context(self, record: dict, context) -> dict:
         """Return a context dictionary for child streams."""
-        return {
-            "teamId": record["id"]
-        }
+        return {"teamId": record["id"]}
 
 
 class CommentsStream(LinearStream):
@@ -91,8 +94,10 @@ class CommentsStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
+
 
 class LabelsStream(LinearStream):
 
@@ -107,6 +112,7 @@ class LabelsStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 

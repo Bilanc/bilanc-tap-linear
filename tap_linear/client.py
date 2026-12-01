@@ -14,6 +14,7 @@ import os
 
 load_dotenv()
 
+
 class LinearPaginator(BaseAPIPaginator):
     def __init__(self, page_of) -> None:
         super().__init__(None)
@@ -26,14 +27,17 @@ class LinearPaginator(BaseAPIPaginator):
 
 class LinearStream(GraphQLStream):
     """Linear stream class."""
+
     extra_retry_statuses = [429, 104, 101]
 
     @property
     def authenticator(self) -> APIKeyAuthenticator:
         if uses_nango(self.config):
             return BearerTokenAuthenticator(token=nango_access_token(self.config))
-        token = self.config.get("access_token") or self.config.get("auth_token") or os.getenv(
-            "LINEAR_ACCESS_TOKEN"
+        token = (
+            self.config.get("access_token")
+            or self.config.get("auth_token")
+            or os.getenv("LINEAR_ACCESS_TOKEN")
         )
         if not token:
             raise FatalAPIError("Access token or auth token required")
@@ -71,13 +75,15 @@ class LinearStream(GraphQLStream):
         variables = {"next": next_page_token}
         starting_timestamp_replication_key_value = self.get_starting_timestamp(context)
         if starting_timestamp_replication_key_value:
-            value = (starting_timestamp_replication_key_value + timedelta(seconds=1)).strftime(
-                "%Y-%m-%dT%H:%M:%SZ"
-            )
+            value = (
+                starting_timestamp_replication_key_value + timedelta(seconds=1)
+            ).strftime("%Y-%m-%dT%H:%M:%SZ")
             variables["replicationKeyValue"] = value
             self.logger.info(f"Previous state timestamp: {value}")
         else:
-            self.logger.info(f"Previous state timestamp not provided. Stream: {self.name}")
+            self.logger.info(
+                f"Previous state timestamp not provided. Stream: {self.name}"
+            )
         if context:
             variables.update(context)
         body = {

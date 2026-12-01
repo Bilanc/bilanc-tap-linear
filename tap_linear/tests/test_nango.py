@@ -29,7 +29,9 @@ def connection(token="token-1", minutes=60):
         expires_at = (datetime.now(timezone.utc) + timedelta(minutes=minutes)).strftime(
             "%Y-%m-%dT%H:%M:%S.000Z"
         )
-    return FakeResponse({"credentials": {"access_token": token, "expires_at": expires_at}})
+    return FakeResponse(
+        {"credentials": {"access_token": token, "expires_at": expires_at}}
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -91,7 +93,9 @@ def test_client_error_is_raised_without_retry(mock_get):
 @mock.patch("tap_linear.nango.requests.get")
 def test_streams_send_the_nango_token_as_bearer(mock_get):
     mock_get.return_value = connection()
-    tap = TapLinear(config={**NANGO_CONFIG, "nango_provider_config_key": "linear-bilanc"})
+    tap = TapLinear(
+        config={**NANGO_CONFIG, "nango_provider_config_key": "linear-bilanc"}
+    )
     stream = tap.discover_streams()[0]
 
     headers = stream.authenticator.auth_headers
