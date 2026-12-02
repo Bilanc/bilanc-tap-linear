@@ -1,6 +1,5 @@
 """Stream type classes for tap-linear."""
-from typing import Any, Iterable, Optional
-import requests
+
 from tap_linear.client import LinearStream
 from tap_linear.queries.comments import commentsQuery
 from tap_linear.queries.issues import issuesQuery
@@ -27,6 +26,7 @@ class IssuesStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
@@ -42,6 +42,7 @@ class ProjectsStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
@@ -57,6 +58,7 @@ class UsersStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
@@ -72,14 +74,13 @@ class TeamsStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
     def get_child_context(self, record: dict, context) -> dict:
         """Return a context dictionary for child streams."""
-        return {
-            "teamId": record["id"]
-        }
+        return {"teamId": record["id"]}
 
 
 class CommentsStream(LinearStream):
@@ -93,8 +94,10 @@ class CommentsStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
+
 
 class LabelsStream(LinearStream):
 
@@ -109,23 +112,9 @@ class LabelsStream(LinearStream):
     def post_process(self, row: dict, context: dict) -> dict:
         """Add inserted_at timestamp to the record."""
         from datetime import datetime
+
         row["inserted_at"] = datetime.utcnow().isoformat()
         return row
 
-    def parse_response(self, response: requests.Response) -> Iterable[dict]:
-        """Parse the response and return an iterator of result rows."""
-        resp_json = response.json()
-        labels = resp_json["data"]["team"]["labels"]["nodes"]
-        for row in labels:
-            yield row
-
-    def get_next_page_token(
-        self, response: requests.models.Response, previous_token: Optional[Any]
-    ) -> Any:
-        """Return the next page token."""
-        resp_json = response.json()
-        page_info = resp_json["data"]["team"]["labels"]["pageInfo"]
-        if page_info["hasNextPage"]:
-            return page_info["endCursor"]
-        else:
-            return None
+    def page_of(self, data: dict) -> dict:
+        return data["team"]["labels"]
